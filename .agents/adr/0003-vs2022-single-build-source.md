@@ -4,6 +4,8 @@
 - **日期**:2026-09-30
 - **相关**:`HandMade\HandMade.vcxproj`、`HandMade\build.bat`、`debug.bat`、`README.md`、`explain\2026-9\2026-9-30.md`
 
+> **2026-12-29 更新**　VS2022 仍统一管理构建。新增游戏 DLL 后，两个项目共用 `HandMade/HandMade.Common.props`，项目特有的链接设置各自保留。以下记录 9 月的单项目决定，当前结构见 [0009](0009-win32-game-dll.md)。
+
 ## 背景
 
 在此之前有**两套构建配置**,而它们并不一致:

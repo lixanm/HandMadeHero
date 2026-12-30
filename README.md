@@ -1,212 +1,131 @@
-# HandMade — 跟着 Handmade Hero 从零写 Win32 平台层（**目标是类银河城游戏**）
+# HandMade · 从 Win32 窗口到游戏 DLL
 
-这个仓库是我跟着 [Handmade Hero](https://handmadehero.org/)（Casey Muratori）一行一行写下来的代码。
-目标是**不用任何框架、不用任何引擎**，把 Windows 平台层和游戏引擎全部自己写出来。
+这份练习从原有的 Day 008 方波程序继续，按 [Handmade Hero 课程目录](https://guide.handmadehero.org/code/) 推进到 [Day 025](https://guide.handmadehero.org/code/day025/)。现在可以在同一个窗口里录下一段跳跃，循环回放，重新编译游戏 DLL，直接比较手感。**代码进度和个人看课进度分开记。**
 
-> **跟的是什么、不跟什么**（2026-09-24 补）：
-> 我参考的是 **Handmade Hero 的平台层与引擎层** —— 窗口 / 输入 / 音频 / 文件 / 线程 / 计时 / 资产加载 / 内存，
-> 以及**和游戏类型无关**的那些部分（渲染器、音频、资产、工具）。
-> **不照搬它这款游戏**：手工英雄最后做出来的是一个**地牢探索类**游戏（程序化房间 + 真 3D 投影的 2.5D 场景 + 光照、Brains 那一套）；
-> **我要做的是类银河城（Metroidvania）**。
-> 所以：**引擎层跟着学**；**玩法、关卡与地图结构、能力解锁与回溯设计，按类银河城自己来做**。
+2026-12-29 起，平台、引擎和游戏部分都跟随课程，取消预设游戏类型。见 [ADR 0008](.agents/adr/0008-follow-tutorial.md)。本阶段保留软件渐变、方块和测试音作为调试材料，Day 026 起的游戏架构留到下一阶段。
 
-> **AI 可以直接写代码**(2026-09-30 起):原来「代码必须手敲、AI 默认只读」的约束已取消(见 [`.agents/adr/0007`](.agents/adr/0007-ai-writes-code.md));保留的是「**说清楚 + 留退路**」(`NOTES.md` §1)。学习目标不变,只是打字不再由一个人扛。
-> 文件是 `.cpp`，但**按 C 风格写**（Casey 的写法）：不用类、不用 STL、不用异常和 RTTI（`-GR- -EHa-` 就是把它们关掉）。
+## 先跑起来
 
----
+Windows 10/11，Visual Studio 2022 的「使用 C++ 的桌面开发」工作负载，v143 和 Windows SDK。运行已编译的版本无需安装 VS。**把 EXE、同配置的 DLL 和录制文件放在同一个可写目录。** 正常启动会持续发出测试音，第一次建议静音。
 
-## 当前进度
-
-| 阶段 | 内容 | 状态 |
-|---|---|---|
-| Day 1 | 建工程、搞清楚字符集/子系统/入口点 | ✅ 完成 |
-| Day 2 | 窗口四步 + 消息循环 + `WM_PAINT` | ✅ 完成 |
-| Day 3 | 后备缓冲：`CreateDIBSection` → 改成**自己 `VirtualAlloc`** | ✅ 完成 |
-| Day 4 | 往缓冲里画像素、每帧贴图、`biHeight` 取负、**画面动起来** | ✅ 完成 |
-| Day 5 | 全局量收进结构体、**固定 1280×720**、`Win32GetWindowDimension` | ✅ 完成 |
-| Day 6 | 手柄（XInput 动态加载）+ 键盘输入 | 🚧 **进行中** |
-
-> 📌 **Day 编号 = "我跟视频学到哪一集"，不是我们游戏的进度条。**
-> 平台层那一段大约到 **025** 就结束；之后引擎层继续参考他的做法，但**游戏本身走类银河城那条线**。
-
-- 最新提交：`9c56e6e`（2026-09-21），已同步到 GitHub → `git rev-parse HEAD origin/main` 两边一致。
-- **Day 6 进度**：手柄的**动态加载三件套**已打通（宏生成签名 + stub + 函数指针 + `#define` 重定向、`Win32LoadXinput()`）；
-  **键盘也已接上并实测通过**（`WM_KEYDOWN`/`WM_KEYUP` 共用一个块，用 `LPARAM` 的 bit30/31 过滤按键重复）。
-  `build.bat` 现在是 **`[build] OK`**（0 error 0 warning）。
-- **还差两处收尾**：两个 stub 仍然 `return 0`（那是 `ERROR_SUCCESS`，语义应该是 `ERROR_DEVICE_NOT_CONNECTED`）；
-  `Win32LoadXinput()` 缺"取不到导出函数就退回 stub"的兜底。
-
----
-
-## 现在这个程序能做什么
-
-- 打开一个标题为 `Handmade Hero` 的窗口；点右上角 X **能正常退出**。
-- **自己分配**一块后备缓冲（`VirtualAlloc`，1280×720×4 = 3,686,400 字节）+ 一个 `BITMAPINFO` 说明书，
-  内存归我们自己，Windows 只负责显示（不需要 DC、不需要位图句柄）。
-- 每帧往缓冲里写"怪渐变"：蓝跟着 X、绿跟着 Y，用**一次 32 位写**代替四次字节写；偏移量每帧 +1 → 画面滚动。
-- 用 `StretchDIBits` 把整块缓冲贴到客户区，`biHeight` 取负让它自上而下。
-- 渲染分辨率**固定 1280×720**，窗口拉伸不再重建缓冲（画面会拉伸，宽高比校正还没做）。
-- **读键盘和手柄**：键盘走窗口消息（W/A/S/D/Q/E、方向键、空格、Esc，已实测），手柄走每帧轮询
-  （`xinput1_3.dll` 是运行时 `LoadLibraryA` 进来的，**故意不链** `xinput.lib`）。
-
-**还没做**（按 Day 顺序）：
-
-- 计时 / 帧率控制 —— 现在是 busy loop，会**占满一个 CPU 核**；
-- Day 6 那两处收尾（见上）；
-- **真正的游戏层** —— 现在平台层直接往缓冲里画渐变，还没有"游戏代码"这一层。
-  这一层以后**按类银河城的设计走**（地图连通、能力解锁与回溯、存档点、Boss），**不照搬** HH 的地牢那一套。
-
----
-
-## 目录结构
-
-```
-HandMade.sln                        解决方案（VS2022）
-NOTES.md                            工作约定：AI 的行为分档（直接做 / 先说再做 / 必须等批准）
-GLOSSARY.md                         词汇表（只放最容易各写各的那几个词；完整译名以术语表为准）
-.dsh/skills/                        给 AI 的技能（会自动加载：盘问 / 调试循环 / 写文档判据）
-.agents/adr/                        关键决策记录（决定了什么、为什么、代价是什么）
-HandMade/                           项目文件夹
-├── HandMade.vcxproj                ★ 编译/链接设置的唯一真源（VS2022 里按 F7 就是它）
-├── code/
-│   └── win32_handmade.cpp          目前唯一的源文件（Win32 平台层）
-├── build.bat                       命令行一行构建（只是 msbuild 的包装，不含编译选项）
-└── shell.bat                       打开一个带 VS 开发环境的命令行
-debug.bat                           先构建，再用 RAD Debugger 打开产物（在仓库根目录）
-compile_commands.json               给 clangd / Sourcetrail 用的编译数据库（clang 语法）
-HandMade.srctrlprj                  Sourcetrail 工程文件
-explain/                            学习文档
-├── !HandmadeHeroExplain/           按集的视频讲解笔记 + 术语表
-├── 2026-9/                         按天的工作日志
-└── 手工英雄访谈/                    Casey 其它访谈/讲座的笔记（3 类 32 集，各带字幕原文）
-```
-
-> `build/`、`Debug/`、`Release/`、`x64/`、`explain/!subtitle/` 已被 `.gitignore` 忽略；
-> Sourcetrail 的索引库 `*.srctrldb` / 书签 `*.srctrlbm` 同样忽略（本机生成、每次重建都变）。
-
----
-
-## 怎么编译运行
-
-### 方式 A：Visual Studio 2022（**唯一真源**，2026-09-30 起）
-
-打开 `HandMade.sln`，选 `Debug|x64` → **F7** 生成、**F5** 调试、`Ctrl+F5` 不调试运行。
-
-- **编译/链接设置的唯一真源 = `HandMade\HandMade.vcxproj`。**
-  以前这里有两套配置：命令行的 `build.bat` 和 VS 工程，而两者的选项并不一致（警告等级、`/WX`、预处理宏、运行库、链接库，连 exe 名字都不同），
-  "VS 里能过、命令行过不了"这类问题迟早会出现。现在统一：**VS 工程说了算**。
-- 输出：`x64\Debug\HandMade.exe` / `x64\Release\HandMade.exe`（在**仓库根目录**下，不在 `HandMade\` 里）
-- 四个配置都编过：`Debug|Win32`、`Release|Win32`、`Debug|x64`、`Release|x64`（2026-09-30 用 msbuild 全量 Rebuild 复核）
-
-想在命令行 / 脚本里构建：
+首次获取代码时在 PowerShell 中执行以下两行。已有本地副本时可以直接进入 `HandMade.sln` 所在目录。
 
 ```powershell
-& "C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe" `
-  HandMade.sln /p:Configuration=Debug /p:Platform=x64
+git clone https://github.com/lixanm/HandMadeHero.git
+Set-Location .\HandMadeHero
 ```
 
-### 方式 B：`build.bat`（只是上面那条 msbuild 的包装）
+构建 x64 Debug 版，生成示例并静音启动。第 4 槽已有录制时保留原文件。
 
-```cmd
-HandMade\build.bat            :: Debug|x64（默认）
-HandMade\build.bat release    :: Release|x64
+```powershell
+.\HandMade\build.bat
+if ($LASTEXITCODE) { throw "Build failed" }
+if (!(Test-Path -LiteralPath .\x64\Debug\loop_4.hmi)) {
+    .\x64\Debug\HandMade.exe --make-demo | Out-String
+}
+.\x64\Debug\HandMade.exe --mute
 ```
 
-它**本身不含任何编译选项**（所以不可能和 VS 工程跑偏），只做两件事：调 `VsDevCmd.bat` 让 `msbuild` 可用，然后 `msbuild HandMade.sln`。
+也可以打开 [HandMade.sln](HandMade.sln)，选择 `Debug | x64`，用 `HandMade` 作启动项目，`F7` 生成，`F5` 调试。生成 `Release | x64` 后，可直接运行 `x64\Release\HandMade.exe`。
 
-### 方式 C：编译 + 进调试器
+**一分钟试完三项功能**
 
-```cmd
-HandMade\debug.bat
+1. 按主键盘 `4`，再按 `K`，标题显示 `PLAY 04`。示例含 360 帧、4 次跳跃，每 6 秒循环一次。按 `L` 停止。示例由源码生成，Git 仓库不包含个人录制。
+2. 按 `1`，按 `L` 开始录制。按住 `D`，点一下空格，再按 `L`。松开双手就能看到同一段运动循环播放。想继续操作时再按 `L`。下次启动时选择同一槽位，按 `K` 就能读回。
+3. 保持窗口播放，把 [handmade.cpp](HandMade/code/game/handmade.cpp) 顶部的 `JumpSpeed` 从 `720.0f` 暂改为 `540.0f`，保存后在另一个终端运行 `.\HandMade\build.bat game`。等标题里的 `DLL #` 数字递增，观察下一次起跳。改回原值，再生成一次 DLL。运行 Release 时用 `.\HandMade\build.bat release game`。
+
+> **保留录制**　`L` 从实时状态开始新录制。结束时会替换所选槽原有的文件，录制中正常退出也会保存。想看旧录制请用 `K`。推荐自己练习用第 1 至 3 槽，第 4 槽留给示例。不同构建目录各有自己的槽位。
+
+## 操作速查
+
+| 按键或设备 | 效果 |
+|---|---|
+| `A` / `D` 或 `←` / `→` | 左右移动方块和蓝色渐变 |
+| 空格、`↑`、`↓` | 在地面起跳，长按只跳一次 |
+| `W` / `S` 或 `E` / `Q` | 提高 / 降低音高，同时滚动绿色渐变 |
+| 手柄左摇杆、十字键、`A` / `Y` / `Start` | 移动、变调、起跳。十字键优先，最多 4 个 XInput 手柄 |
+| 鼠标 | 按住五个鼠标键可看到标记。滚轮增量、坐标见 `F1`，黑边不算游戏区域 |
+| `1` 至 `4` | 实时状态下选择录制槽，默认 1 |
+| `L` | 实时 LIVE → 录制 REC → 循环 PLAY → 实时 LIVE |
+| `K` | 从实时状态直接回放，播放时停止，录制时结束并回放 |
+| `P` / `M` | 暂停或继续 / 静音或恢复。暂停时仍能热重载 |
+| `F1` / `F2` / `F3` | 平台调试面板 / 切换正弦与方波 / 隐藏或恢复提示 |
+| `Alt+F4` 或窗口关闭按钮 | 正常退出。`Esc` 对应手柄 Back |
+
+切到 VS 时后台静音，正在录制的帧数暂停增长，正在循环的回放继续。最小化会暂停推进。程序只在自己的窗口内关闭输入法上下文。
+
+## 怎么构建和自检
+
+| 在解决方案目录运行 | 结果 |
+|---|---|
+| `.\HandMade\build.bat` | `x64\Debug\HandMade.exe` 和 `HandMadeGame.dll` |
+| `.\HandMade\build.bat release` | `x64\Release\` 下的同名文件 |
+| `.\HandMade\build.bat x86` 或 `.\HandMade\build.bat release x86` | `Debug\` 或 `Release\` 下的 32 位版本 |
+| 上述命令末尾加 `game` | 只编译对应配置的 DLL，适合运行中改 `handmade.cpp` |
+| `.\HandMade\test.bat` | 依次构建并自检 Debug / Release × x64 / x86，失败时返回非零 |
+| `.\debug.bat` | 可选，先设置指向 `raddbg.exe` 的 `RADDBG` 环境变量或把所在目录加入 `PATH` |
+
+启动参数每次选一项。`--mute` 仍运行 DirectSound 并输出静音采样，`--no-audio` 跳过声音设备。`--self-test` 无窗口检查输入、声音、DLL 装载、回放和文件读写。`--make-demo` 生成示例，已有同名文件时返回 1 并保留原件。在 PowerShell 里查看无窗口命令的输出可用 `.\x64\Release\HandMade.exe --self-test | Out-String`，退出码见 `$LASTEXITCODE`。
+
+## 项目结构
+
+```text
+HandMade.sln                         VS2022 解决方案，仓库根目录
+HandMade/
+├── HandMade.vcxproj                  平台主程序 HandMade.exe
+├── HandMadeGame.vcxproj              游戏模块 HandMadeGame.dll
+├── HandMade.Common.props             两个项目的公共编译和链接设置
+├── code/
+│   ├── handmade.h                    两个模块共用的数据结构和函数签名
+│   ├── game/                         游戏更新、软件绘制、声音生成
+│   ├── win32/                        Windows 入口、设备、热重载、回放
+│   └── tests/                        无窗口自检和示例录制生成器
+├── build.bat / test.bat              构建与测试入口
+└── vs2022.bat / shell.bat            工具链环境
+tools/                                可选开发工具脚本
+explain/                              跟课笔记、操作指南和工作日志
+.agents/adr/                          重要设计决策
 ```
 
-先调 `build.bat`，再用 [RAD Debugger](https://github.com/EpicGames/raddebugger) 打开刚编出来的 exe。
-装在本机 `C:\THOTH\RuanJian\raddebugger-0.9.28-alpha\`；**必须用 `raddbg.exe`**——
-那个 `raddbg.com` 控制台外壳会**丢掉命令行上的目标**，表现是"能启动、但什么都调试不到"。
-完整用法见 `explain/RAD Debugger 使用手册 (0.9.28-alpha).md`。
+两个项目都包含 `handmade.h`。`win32/` 下的代码管理系统资源、读写录制并调用游戏 DLL 的导出函数。录制文件本身保存在 EXE 旁边。游戏逻辑通过共享结构读取输入，写入像素和声音样本。
 
-### 方式 D：只读代码 / 逛调用图
-
-用 Sourcetrail 打开 `HandMade.srctrlprj`。它走 clang，**不认 MSVC 那串参数**，
-所以另外准备了一份 clang 语法的 `compile_commands.json`。用法见 `explain/Sourcetrail 使用指南.md`。
-
----
-
-## 关键工程设置
-
-| 设置 | 值 | 为什么是这样 |
+| 要改什么 | 从哪里开始 | 怎样验证 |
 |---|---|---|
-| **字符集** | **使用多字节字符集（MultiByte）** | 和视频里的 ANSI 风格一致：字符串直接写 `"..."`，不需要 `L"..."` |
-| **子系统** | **Windows** | 入口点是 `WinMain`（写成 Console 会报 `LNK2019: 无法解析的外部符号 main`） |
-| 平台工具集 | v143（VS2022） | |
-| 配置 | Debug / Release × Win32 / x64 | |
-| 警告等级 | **`/W4` + 警告当错 `/WX`** | 对齐 Casey：出现**任何**警告都算编译失败 |
-| 抑制的警告 | `4201 4100 4505 4189 4457 4456 4819` | 和 Casey 同一份名单。⚠️ 它同时把"定义了没用到的局部变量"这类问题压掉了，编译器不会替你抓 |
-| 运行库 | **`/MTd`（Debug）/ `/MT`（Release）** | **静态链接 C 运行库**，exe 不依赖 VC 运行库 DLL（2026-09-30 用 `dumpbin /dependents` 核实：只有 `USER32/GDI32/KERNEL32`） |
-| 优化 | `/Od`（Debug）/ `/O2`（Release） | |
-| RTTI / 异常 | `/GR-` `/EHa-` | 我们按 C 风格写，这两个都不用 |
-| 全路径诊断 | `/FC` | 报错带完整路径；VS 里双击错误 / 错误列表能直接跳到那一行 |
-| 预处理宏 | `HANDMADE_SLOW` / `HANDMADE_INTERNAL` / `HANDMADE_WIN32` | Casey 的三个开关：Debug 全为 1，Release 前两个为 0（目前代码还没用到，先按他的约定定义好） |
-| 输出 | `x64\<Config>\HandMade.exe` | MSBuild 的解决方案级输出路径 |
+| 跳跃、渐变、波形 | `code/game/` | 回放同一段输入，`.\HandMade\build.bat game` 只编译游戏 DLL |
+| 键鼠手柄、窗口、音频设备和文件 | `code/win32/` | 退出 EXE 后构建两端，检查 `F1` 面板 |
+| 共享数据或导出约定 | `code/handmade.h` | 检查接口版本，重建两端，复核录制兼容性 |
+| 回归用例与示例输入 | `code/tests/` | `.\HandMade\test.bat` |
 
-**链接的库**：`user32.lib gdi32.lib winmm.lib` —— 三者都由工程显式链接（GDI 负责画窗口；winmm 以后计时/音频要用）。
+表中 `code/` 相对于 `HandMade/`。当前只有两个独立编译的 `.cpp`，其余实现由它们包含。项目文件和 VS 筛选器保持一致。详见 [文件布局决策](.agents/adr/0010-repository-layout.md)。
 
-> ⚠️ VS 工程另外还开着 **`/permissive-`**（比 Casey 的参数更严格）。目前代码能过；哪天它报了 Casey 那边不报的错，那是**严格度**差异而不是代码错，可以把「符合模式」关掉来对齐。
+## 代码从哪里读
 
-> ⚠️ **手柄不链接 `xinput.lib`**（Day 006 的结论，和"以后要用就加库"的直觉相反）：
-> 一旦链上，Windows 在**启动时**就要求 `xinput1_3.dll` 存在，没装的机器**游戏整个打不开**；
-> 所以改成运行时 `LoadLibraryA("xinput1_3.dll")` + `GetProcAddress`，把地址存进函数指针
-> （初值指向一个 stub）。以后用到 D3D 之类才需要往链接列表里加库。
+| 入口 | 要找的东西 |
+|---|---|
+| [win32_handmade.cpp](HandMade/code/win32/win32_handmade.cpp) | 从 `WinMain` 到 `Win32Run`，窗口、内存、刷新率、帧循环和暂停 |
+| [handmade.h](HandMade/code/handmade.h) | EXE / DLL 共用接口，输入、时间步长、缓冲和内存 |
+| [handmade.cpp](HandMade/code/game/handmade.cpp) | 游戏 DLL，渐变、跳跃、`GameUpdateAndRender` 与 `GameGetSoundSamples` |
+| [win32_input.inl](HandMade/code/win32/win32_input.inl) · [win32_display.inl](HandMade/code/win32/win32_display.inl) | 键鼠手柄、1280×720 等比显示、调试叠加层 |
+| [win32_audio.inl](HandMade/code/win32/win32_audio.inl) | 48 kHz 双声道、环形缓冲的播放头与写头、安全余量 |
+| [win32_game_code.inl](HandMade/code/win32/win32_game_code.inl) | Debug 文件服务、复制并验证 DLL、保留上一个可用版本 |
+| [win32_replay.inl](HandMade/code/win32/win32_replay.inl) | 快照、逐帧输入、校验、循环起点 |
+| [win32_tests.inl](HandMade/code/tests/win32_tests.inl) | 自检和 6 秒示例的构造方法 |
 
----
+源码沿用 C 风格 C++，不使用 STL、RTTI、异常或第三方引擎。[公共属性表](HandMade/HandMade.Common.props) 保持 `/W4 /WX`、静态 CRT、UTF-8 和调试宏。两个 VS 项目各自定义目标类型和链接项，[构建脚本](HandMade/build.bat) 只包装 MSBuild。详见 [ADR 0009](.agents/adr/0009-win32-game-dll.md)。
 
-## 需要的环境
+### 常见问题
 
-- Windows 10 / 11
-- **Visual Studio 2022**，勾选"使用 C++ 的桌面开发"工作负载（本机是 Professional + Windows SDK 10.0.26100）
-- 可选：
-  - [RAD Debugger](https://github.com/EpicGames/raddebugger) 0.9.28-alpha（见方式 C）
-  - [Sourcetrail](https://github.com/CoatiSoftware/Sourcetrail) 2021.4（**已停止维护**，见方式 D）
-
----
+- **DLL 编译了却没变化。** 先看标题的 `DLL #`，确认正在运行的 EXE 和新 DLL 同目录、同架构、同配置。移动到可写目录可恢复复制加载。若改了共享接口或永久状态布局，请更新对应版本号，关闭程序后重建两端。旧录制的布局不兼容时会拒绝读取。
+- **没有声音。** 看标题是 `MUTED` 还是 `NO AUDIO`。前者按 `M`，后者检查设备和启动参数后重启。声卡初始化失败时窗口、输入和回放仍可使用。
+- **找不到录制。** `loop_1.hmi` 到 `loop_4.hmi` 跟随 EXE 路径，单个上限 256 MiB。临时写盘失败或录到零帧时保留旧文件。录制保存起始状态和输入，换游戏逻辑后画面会随之变化。
+- **文件移动后。** 若 VS 仍显示旧文件，请从磁盘重新加载解决方案。使用 clangd、clang-tidy 或 Sourcetrail 时，在仓库根运行 [`.\tools\Update-CompileCommands.ps1`](tools/Update-CompileCommands.ps1) 生成本机 `compile_commands.json`。移动项目或修改源文件清单后再运行一次。VS 构建可直接使用。
 
 ## 学习文档（`explain/`）
 
-### 按集的视频讲解（`!HandmadeHeroExplain/`）
+从 [Day 009–025 的跟课地图与实验](explain/!HandmadeHeroExplain/Day%20009%20-%20Day%20025%20Win32%20原型平台.md) 开始，能按集数查课程时间点、源码入口和调试办法。也可以在 Obsidian 里打开 [学习笔记首页](explain/!HandmadeHeroExplain/首页.md)。
 
-| 文件 | 内容 |
-|---|---|
-| `Day 001 - Day 004 术语表.md` | **译名以它为准**（后备缓冲 / 客户区 / 脏区域 / 离屏缓冲……） |
-| `Day 003 - Allocating a Backbuffer.md` | `CreateDIBSection` / `BITMAPINFO` 逐字段 / `StretchDIBits` / 内存管理 |
-| `Day 004 - Animating the Backbuffer.md` | 画像素、`BB GG RR xx` 字节序、一次写 32 位、`biHeight` 为什么取负（含实测耗时） |
-| `Day 005 - Windows Graphics Review.md` | 全局量收进结构体、固定分辨率、按值传 vs 传指针、脏区域 |
-| `Day 006 - Gamepad and Keyboard Input.md` | XInput 轮询、**为什么不链 `xinput.lib`**、宏/stub/函数指针、键盘 `LPARAM` 解密 |
-
-### 按天的工作日志（`2026-9/`）
-
-| 文件 | 内容 |
-|---|---|
-| `2026-9-18.md` | 把"编不过"变成"窗口能画"的全过程（字符集、子系统、`WNDCLASS` 逐字段、消息循环） |
-| `2026-9-19.md` | 看完 Day 2 Q&A 之后，按 Casey 的建议让窗口能正常关闭 |
-| `2026-9-20.md` | Day 4 代码落地 + "一次写 32 位" + 编辑器覆盖事故的复盘 |
-| `2026-9-21.md` | Day 5 收尾进仓库、Day 006 讲解、两条工具链、第一次 push 上 GitHub |
-
-### 工具与通用资料
-
-| 文件 | 内容 |
-|---|---|
-| `HANDMADE_HERO_终点与导航.md` | **《手工英雄》这款游戏的地图**（终点 Day 667，项目已退休）：哪一段在做引擎、哪一段在做**他自己的**游戏内容。<br>⚠️ 这是**参考**，不是我们的设计文档 —— 我们做的是**类银河城**，只借用它的**引擎层时间线**（尤其平台层 001–025）。<br>🟡 该文档自己也声明过：里面关于视频内容的描述是**推断**（作者没看过全部视频） |
-| `win32-api-guide.md` | **Win32 API 检索速查**："想实现某功能该用哪个函数"的操作手册 |
-| `Sourcetrail 使用指南.md` | 装、配、建索引、看调用图（含 MSVC 参数为什么不认） |
-| `RAD Debugger 使用手册 (0.9.28-alpha).md` | 界面、断点、监视、`--ipc`、常见坑 |
-| `手工英雄访谈/` | Casey 的其它访谈与讲座笔记：**人工智能相关** 10 集、**软件质量**（Refterm 讲座等）12 集、**注重性能的编程方式** 10 集；每集都配了字幕原文 |
-
----
-
-## 参考资料
-
-- [Handmade Hero 官网](https://handmadehero.org/) ｜ [handmade.network 论坛](https://hero.handmade.network/forums)
-- [Windows API index（官方文档）](https://learn.microsoft.com/en-us/windows/win32/apiindex/windows-api-list)
-- 查 API 的心得：**文档看用途，头文件看签名** —— 在 VS 里对任何 API 名字按 **F12** 跳到 `winuser.h`/`wingdi.h`，那才是权威
-  （微软文档出过错，比如 `WinMain` 的签名块至今写着 C++/CLI 的 `__clrcall`）
-- 本仓库里的 AI 工作约定见 [`NOTES.md`](NOTES.md)：代码可以直接改（先说一句）、不擅自提交、不知道就说不知道
+- [Day 001–004 术语表](explain/!HandmadeHeroExplain/Day%20001%20-%20Day%20004%20术语表.md) · [003 后备缓冲](explain/!HandmadeHeroExplain/Day%20003%20-%20Allocating%20a%20Backbuffer.md) · [004 动画](explain/!HandmadeHeroExplain/Day%20004%20-%20Animating%20the%20Backbuffer.md) · [005 图形回顾](explain/!HandmadeHeroExplain/Day%20005%20-%20Windows%20Graphics%20Review.md)
+- [006 手柄和键盘](explain/!HandmadeHeroExplain/Day%20006%20-%20Gamepad%20and%20Keyboard%20Input.md) · [007 DirectSound](explain/!HandmadeHeroExplain/Day%20007%20-%20Initializing%20DirectSound.md) · [008 方波](explain/!HandmadeHeroExplain/Day%20008%20-%20Writing%20a%20Square%20Wave%20to%20DirectSound.md)
+- [2026 年 9 月日志](explain/2026-9/) · [Day 025 实测和修复记录](explain/2026-12/2026-12-29.md) · [Git 与目录调整记录](explain/2026-12/2026-12-30.md) · [系列导航](explain/HANDMADE_HERO_终点与导航.md)
+- [Win32 API 速查](explain/win32-api-guide.md) · [Sourcetrail](explain/Sourcetrail%20使用指南.md) · [RAD Debugger](explain/RAD%20Debugger%20使用手册%20%280.9.28-alpha%29.md)
+- [工作约定](NOTES.md) · [决策记录](.agents/adr/README.md) · [项目词汇表](GLOSSARY.md) · [Handmade Hero 官网](https://handmadehero.org/) · [Windows API 索引](https://learn.microsoft.com/en-us/windows/win32/apiindex/windows-api-list)

@@ -12,7 +12,7 @@
   - 主题/COM
   - 主题/数学
   - 主题/Q&A
-相关代码: HandMade/code/win32_handmade.cpp
+相关代码: HandMade/code/win32/win32_handmade.cpp
 字幕: "explain/!subtitle/[Mira] Handmade Hero Day 008 - Writing a Square Wave to DirectSound.txt"
 状态: 已完成
 ---
@@ -1289,8 +1289,8 @@ Win32FillSquareWave(int16 *SampleOut, DWORD SampleCount)      /* L479-480 */
 
 ### 14.11 下一步会往哪长(预告,别现在做)
 
-- **Day 009+**:混音器(把多个音源**相加**后写进同一块缓冲)、从 WAV 文件加载、音量与声像;
-- **类银河城需要的音频**(不是 HH 地牢那一套):跳跃 / 落地 / 受伤 / 开门 / 环境音 ⇒
+- **Day 009** 先学变调正弦波，**Day 012 / 020** 再分离样本生成和设备写入。WAV 和混音器在后续课程。
+- **游戏里的音频**（跳跃、落地、受伤、开门、环境音） ⇒
   **多音源同时响**是常态 ⇒ 混音器是必经之路;
 - **架构上的终局**:游戏代码产生"**事件**"(比如"播放跳跃音")→ 混音器 → 同一块环形缓冲 ⇒ 平台层。
   也就是说:今天这套 `Lock / 写 / Unlock` 会一直在,只是**往里写的东西**从"一个方波"变成"混音结果"。

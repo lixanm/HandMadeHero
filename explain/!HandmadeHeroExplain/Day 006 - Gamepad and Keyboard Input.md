@@ -11,7 +11,7 @@
   - 主题/输入
   - 主题/动态链接
   - 主题/平台层
-相关代码: HandMade/code/win32_handmade.cpp
+相关代码: HandMade/code/win32/win32_handmade.cpp
 字幕: "explain/!subtitle/[Mira] Handmade Hero Day 006 - Gamepad and Keyboard Input.txt"
 状态: 已完成
 ---
@@ -715,9 +715,7 @@ Casey 原话(字幕第 **155** 行):"the XInput is a **polling based API** which
   **071–111** 3D 化 + 透视投影;**112–131** SIMD 光栅化;**331–378** 深度缓冲 / 3D 旋转矩阵;**470–545** 立方体 UV。
 
 > [!warning]
-> **而且我们的游戏是类银河城,不是他的地牢**(2026-09-24 定的事):
-> **引擎层跟着学;玩法、关卡与地图结构、能力解锁与回溯、存档点、Boss —— 自己设计。**
-> 别把 HH 后期的地牢生成、体积光照、Brains 当成"我们也要做"。详见 `README.md` 开头与 `NOTES.md` 的"项目定位"。
+> 2026-12-29 更新：项目方向按 ADR 0008 调整。各层随教程推进，后续内容按阶段学习。
 
 ### D.10 这一节之后,代码的实际状态(2026-09-24)
 

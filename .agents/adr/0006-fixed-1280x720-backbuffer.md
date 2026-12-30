@@ -5,6 +5,8 @@
 - **相关**:`HandMade\code\win32_handmade.cpp`(`Win32ResizeDIBSection` / `Win32DisplayBufferInWindow`)、
   `explain\!HandmadeHeroExplain\Day 005 - Windows Graphics Review.md`、`explain\2026-9\2026-9-21.md`
 
+> **2026-12-29 更新**　保留固定分辨率。文中的宽高比待办已由 `Win32FitBuffer` 完成，非 16∶9 客户区居中留黑边，鼠标用同一显示区域反算坐标。见 [0009](0009-win32-game-dll.md)。以下是原始决定。
+
 ## 背景
 
 Day 3/4 的做法是:窗口一变(`WM_SIZE`),就按**客户区大小**重建后备缓冲 —— 缓冲尺寸跟着窗口走。

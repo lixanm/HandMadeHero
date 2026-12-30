@@ -5,6 +5,8 @@
 - **相关**:`HandMade\code\win32_handmade.cpp`(手柄那一段、宏 + stub + 函数指针)、
   `explain\!HandmadeHeroExplain\Day 006 - Gamepad and Keyboard Input.md`、`README.md` 的"链接的库"一节
 
+> **2026-12-29 更新**　运行期加载的原则不变。[Win32LoadXinput](../../HandMade/code/win32/win32_input.inl) 现在用 `LoadLibraryExW` 在系统目录依次查找 1.4、1.3、9.1.0。缺少导出或库时保留返回 `ERROR_DEVICE_NOT_CONNECTED` 的桩函数。以下是原始决定。
+
 ## 背景
 
 手柄输入要用 XInput。最直觉的做法是**在工程里链上 `xinput.lib`** —— 但那意味着 Windows **加载器在进程启动时**

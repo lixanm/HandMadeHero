@@ -1,6 +1,6 @@
 # Handmade Hero 的终点与导航 —— 这个系列最后到底做出了什么
 
-> **本文件**：`C:\THOTH\DaiMaXuNiJi\NEWCODE\HandMade\explain\HANDMADE_HERO_终点与导航.md`
+> **本文件**　`explain/HANDMADE_HERO_终点与导航.md`。原系列资料查证于 2026-09-19。2026-12-29 更新本地项目进度。
 > **用途**：回答两个问题 —— （1）跟着写到底会得到什么样的成品？（2）想看"最成品"的样子，该看哪几集？
 > **查证日期**：2026-09-19
 > **素材来源**：官方 episode guide（`guide.handmadehero.org`）、Molly Rocket 官网、handmade.network 论坛
@@ -59,14 +59,14 @@
 
 ---
 
-## 三、从我们现在的 Day 3 到 Day 667：里程碑地图
+## 三、从 Day 001 到 Day 667 的里程碑地图
 
-> 我们仓库现在的状态：Day 1–3，`win32_handmade.cpp`（144 行）——一个窗口 + 一块还没用起来的后备缓冲 + `PatBlt` 黑白闪烁。
+> 当前代码已覆盖 Day 025。平台层由 `HandMade.exe` 承担，游戏逻辑独立编译为 `HandMadeGame.dll`。参见 [009–025 跟课地图](./!HandmadeHeroExplain/Day%20009%20-%20Day%20025%20Win32%20原型平台.md)。
 > 下表就是"从这里到终点"之间会发生的事。**每一段都可以拿去 guide 里回查对应集数。**
 
 | Day 区间 | 这一段在干什么 | 你会在这一段学到 / 得到 |
 |---|---|---|
-| **001–025** | **平台层**：窗口 → 后备缓冲 → 输入 → DirectSound → 高频计时 → 平台 API 设计 → 动态加载游戏代码（热重载） | ← **我们在这里**。这一段结束时，游戏逻辑就和 Win32 解耦了 |
+| **001–025** | **平台层**：窗口 → 后备缓冲 → 输入 → DirectSound → 高频计时 → 平台 API 设计 → 动态加载游戏代码（热重载） | 本地已完成此阶段，支持热重载和输入回放 |
 | 026–070 | 游戏架构：tile map → 稀疏存储 → 位图加载/混合 → 向量与运动方程 → Minkowski 碰撞 → 实体空间分区 → **sim region** → Familiar / 血量 / 攻击 / 抛射物 | "探索式架构"的骨架，实体系统 |
 | 071–111 | **3D 化 + 渲染管线**：全面 3D 定位、多碰撞体、上下楼梯、ground buffer、push buffer 渲染、sRGB 与光照线性空间、法线图、透视投影、分辨率无关渲染 | 从"贴图"变成"真 3D 场景 + 光照" |
 | 112–131 | 性能与并发：CPU 性能心智模型、性能计数器、**SIMD 光栅化**、多线程 + 工作队列、正交投影、异步地面块合成 | Casey 的 SIMD / 多线程招牌内容 |
@@ -109,7 +109,7 @@
 | 源码能拿到吗 | **能**：官网上还写着每日源码归档仍可从 SendOwl 购买，并给了丢失下载链接的找回页面 |
 | 授权是什么 | **个人、不可转让、非商业、不可再分发**（[Handmade Hero License](https://hero.handmade.network/blog/p/7-handmade_hero_license)，2016-04-23）。作品/音乐版权另有约束 |
 | 那为什么 GitHub 上没有完整的社区复刻版 | 就是因为上面的授权。能找到的都是**跟着写到某一天的学习仓库**（如 [cj1128/handmade-hero](https://github.com/cj1128/handmade-hero)、[bruno-sartori/handmade-hero](https://github.com/bruno-sartori/handmade-hero)），不是完整版 |
-| 作者推荐怎么用这个系列 | 别复制代码，**自己手打一遍**（见 [Handmade Hero, конец](https://hndmd.ru/archive/tg/2024/0036-0-handmade-hero-the-end) 的总结）——也就是我们这个仓库现在在做的事 |
+| 作者推荐怎么用这个系列 | 别复制代码，**自己手打一遍**（见 [Handmade Hero, конец](https://hndmd.ru/archive/tg/2024/0036-0-handmade-hero-the-end) 的总结）。本项目的协作方式由 [ADR 0007](../.agents/adr/0007-ai-writes-code.md) 记录 |
 | 还有人在讨论吗 | 有，论坛一直在用（2026 年还有新帖），提问前先搜：[代码讨论区](https://hero.handmade.network/forums/code-discussion) |
 
 ---
@@ -129,9 +129,8 @@
 
 ---
 
-## 七、这份文档对我们仓库的意义
+## 七、如何接着用这张地图
 
-1. **别指望"跟着写完就有个游戏"** —— 这条线的终点是一个引擎，Day 667 之后没有彩蛋。
-2. **Day 1–25 是我们必须自己走过去的第一段**（平台层），走完之后游戏逻辑才和 Win32 分开，那时我们这个仓库的结构才会变成"平台层 + 游戏层"两份文件。
-3. **想提前看画面**：按第四节清单看 Day 653–662 那几集即可，不必等 660 集。
-4. 我们现在的 README 进度表只到 Day 3，等真正开工 Day 4/5 时，把本文件当作"远期地图"对照着看即可。
+1. 本地代码到了 [Day 025](https://guide.handmadehero.org/code/day025/)。按 [README](../README.md) 试一次录制、回放和热重载。
+2. 旧日期的章节里保留当时的研究结论。后续按 [ADR 0008](../.agents/adr/0008-follow-tutorial.md) 跟随课程，Day 026 起再进入游戏架构。个人观看进度另记。
+3. 想先了解系列后期的画面，可按第四节清单查看 Day 653–662。

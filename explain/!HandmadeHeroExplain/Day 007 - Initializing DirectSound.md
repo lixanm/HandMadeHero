@@ -10,7 +10,7 @@
   - 主题/音频
   - 主题/COM
   - 主题/动态链接
-相关代码: HandMade/code/win32_handmade.cpp
+相关代码: HandMade/code/win32/win32_handmade.cpp
 字幕: "explain/!subtitle/[Mira] Handmade Hero Day 007 - Initializing DirectSound.txt"
 状态: 已完成
 ---
@@ -314,7 +314,7 @@ typedef int32 bool32;      /* 只要"是不是 0",不要那个 0/1 规范化 */
 - 而且**音频有它自己的时钟**,它不会等你的帧;
 - 所以他的态度:`00:23:02` "it's just something to be aware of" —— 先知道有这回事,不追完美同步。
 
-### 6.7 对我们的游戏(类银河城)意味着什么
+### 6.7 对我们的游戏意味着什么
 
 音频属于**引擎层**,和游戏类型无关;但不同声音的**关注点不一样**:
 
@@ -583,8 +583,7 @@ nAvgBytesPerSec = nSamplesPerSec × nBlockAlign
 
 ## 十四、和我们代码的关系 / 下一步(重要)
 
-> ✅ 先说清楚:**音频属于"引擎层",和游戏类型无关** —— 我们做**类银河城**,照样要音乐/音效/环境音,
-> 这一集的 DirectSound 那套照学不误;以后自己设计的只是"什么时候放什么声音"这种**玩法层**的东西。
+> 平台层负责 DirectSound 设备，游戏层决定何时发声。后续会把生成样本的逻辑移到游戏侧。
 
 | # | 要做的事 | 依据 | 优先级 |
 |---|---|---|---|

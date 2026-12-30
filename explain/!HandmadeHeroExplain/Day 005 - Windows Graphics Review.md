@@ -9,7 +9,7 @@
   - day/005
   - 主题/图形
   - 主题/平台层
-相关代码: HandMade/code/win32_handmade.cpp
+相关代码: HandMade/code/win32/win32_handmade.cpp
 字幕: "explain/!subtitle/[Mira] Handmade Hero Day 005 - Windows Graphics Review.txt"
 状态: 已完成
 ---

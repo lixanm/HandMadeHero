@@ -2,7 +2,7 @@
 
 > **这份文档是什么**:Sourcetrail 的**完整使用说明** —— 从打开项目、索引、界面操作、全部设置项、编辑器插件,到命令行与文件格式;末尾附**本仓库(HandMade)的专用配置**。
 >
-> **本文件**:`D:\HandMade\explain\Sourcetrail 使用指南.md`
+> **本文件**　`explain\Sourcetrail 使用指南.md`。Day 025 工程信息更新于 2026-12-30。本文的项目路径从 `HandMade.sln` 所在目录算起。
 > **版本**:Sourcetrail **2021.4**(这是**最后一个版本**,项目已停止开发)
 > **安装位置**(✅ 实测):`C:\Program Files\Sourcetrail\`(`Sourcetrail.exe` + `sourcetrail_indexer.exe`)
 > **数据目录**(✅ 实测):`C:\Users\thoth\AppData\Local\Coati Software\Sourcetrail 64-bit\`
@@ -21,7 +21,7 @@
 
 | 我想…… | 怎么做 |
 |---|---|
-| **打开 HandMade 项目** | 双击 `D:\HandMade\HandMade.srctrlprj`(**已经配好了**) |
+| **打开 HandMade 项目** | 首次使用运行 `.\tools\Update-CompileCommands.ps1`，再双击 `HandMade.srctrlprj` |
 | 索引 / 重新索引 | 菜单 **Edit → Refresh**(`F5`);全量重建 **Edit → Full Refresh**(`Shift+F5`) |
 | 找符号 | **Ctrl+F**(模糊匹配,可以跳字母) |
 | 全文搜索 | 搜索框里以 **`?`** 开头(不分大小写);**`??`** 区分大小写 |
@@ -90,29 +90,13 @@
 
 ## 3. 上手:打开本仓库(★ 已经给你配好)
 
-### 3.1 直接双击打开
+### 3.1 从仓库生成本机索引
 
-```
-双击  D:\HandMade\HandMade.srctrlprj
-```
+在 `HandMade.sln` 旁打开 PowerShell，运行 [`.\tools\Update-CompileCommands.ps1`](../tools/Update-CompileCommands.ps1)。脚本从两个 VS 工程读取独立编译的源文件，从公共属性表读取 Debug 宏，在当前仓库根目录写入 `compile_commands.json`。项目移动、增删 `.cpp` 或修改宏后重新运行。
 
-相关的两个文件**已生成并验证**:
+接着双击 [HandMade.srctrlprj](../HandMade.srctrlprj)。它相对引用刚生成的数据库，同时为 `HandMade/code` 里的共享头和 `.inl` 建立索引。Win32 和游戏 DLL 各有一个编译入口。
 
-| 文件 | 作用 | 验证结果 |
-|---|---|---|
-| `D:\HandMade\compile_commands.json` | **编译数据库** —— 告诉 Sourcetrail 每个文件"是怎么编译的"(头文件路径、宏) | ✅ 用 `clangd --check` 实测:成功加载、`windows.h` 全部解析、**零语法/语义错误** |
-| `D:\HandMade\HandMade.srctrlprj` | 工程文件(类型 = `C/C++ from Compilation Database`,相对指向上面那份) | ✅ 索引实测成功,生成了 `HandMade.srctrldb` |
-
-**索引结果的证据**(✅ 实测):`HandMade.srctrldb` 是合法 SQLite(218 KB),里面能查到我们的符号:
-
-| 符号 | 在索引库里出现的次数 |
-|---|---|
-| `win32_handmade.cpp` | 118 |
-| `win32_offscreen_buffer` | 47 |
-| `GlobalBackBuffer` | 7 |
-| `RenderWeirdGradient` | 4 |
-| `Win32ResizeDIBSection` | 4 |
-| `WindowMainWindowCallback` | 4 |
+2026-12-30 对现有项目执行完整索引，2/2 个编译入口、9 个文件、996 个符号、3177 条关系、0 个解析错误。已核对数据库中 9 个文件路径与当前源码目录逐项一致。
 
 ### 3.2 索引(第一次 / 改了代码之后)
 
@@ -136,27 +120,19 @@
 - 索引完成后**自动显示 overview**:Graph 里是全部符号概览,Code 里是统计数字;
 - **有错误**就看 **状态视图的 Errors 标签**(见 §5.5)。
 
-### 3.4 命令行索引(不开 GUI)✅ 实测
+### 3.4 命令行索引
 
-`Sourcetrail.exe` 支持命令行(这些参数是**从 exe 里提取**的,官方手册**没有**写):
+在解决方案目录运行下面三行。本机的 2021.4.19 版本使用子命令 `index`，`--index` 则可能打开图形界面等待用户确认。
 
-```cmd
-:: 索引一个工程(不带 full 时只处理新增/改动的文件)
-"C:\Program Files\Sourcetrail\Sourcetrail.exe" --index "D:\HandMade\HandMade.srctrlprj"
+```powershell
+.\tools\Update-CompileCommands.ps1
+$project = (Resolve-Path -LiteralPath .\HandMade.srctrlprj).Path
+& 'C:\Program Files\Sourcetrail\Sourcetrail.exe' index --full $project
 ```
 
-| 参数 | 含义(exe 内的原文) |
-|---|---|
-| `index` | **Index a certain project.** + `Project file to index (.srctrlprj)` |
-| `full` / `f` | **Index full project** (omit to only index new/changed files) |
-| `incomplete` / `i` | **Also reindex incomplete files** (files with errors) |
-| `shallow` / `s` | **Build a shallow index** is supported by the project |
-| `config` / `config-system-dir` / `config-user-dir` | 指定配置文件位置 |
-| `logging-enabled` / `verbose-indexer-logging-enabled` | 打开日志 |
-| `indexer-threads` / `use-processes` | 索引线程数 / 多进程索引 |
+用 `index --help` 可以核对本机版本支持的选项。省略 `--full` 可用增量索引，`--incomplete` 包含上次不完整的文件，`--shallow` 请求浅层索引。换过目录或包含关系时先做完整索引。
 
-> 💡 **用途**:把"编译 → 索引"接进脚本里,不用每次手点。
-> ⚠️ 它是 GUI 程序,命令行索引时**不会把进度打到控制台**;判断完成看 `.srctrldb` 是否在生成/增长。
+本机完成输出为 `Finished indexing: 2/2 source files indexed; 00:00:02:517; 0 errors`。
 
 ---
 
@@ -194,9 +170,7 @@
 <type>C/C++ from Compilation Database</type>
 ```
 
-> ⚠️ **坑(重要)**:Sourcetrail 内部用的是 **clang/libclang**(安装目录里有 `license_clang.txt`),所以 `compile_commands.json` 里的命令**必须是 clang 能懂的语法** —— **不能直接照抄 `build.bat` 里的 MSVC 参数**(`-W4 -WX -MTd -Oi -GR- -wd4201 …` 这些 clang 不认)。
-> 我们那份数据库里用的是:
-> `clang --target=x86_64-pc-windows-msvc -std=c++17 -fsyntax-only -D…` + **9 条 `-isystem` 头文件路径**(从 `VsDevCmd.bat` 的 `%INCLUDE%` 取出的真实路径)。
+> Sourcetrail 使用 Clang 解析。本项目为两个入口使用 `clang++ --target=x86_64-pc-windows-msvc -std=c++14 -fsyntax-only -fms-extensions` 和 Debug 宏。VS2022 构建读取两个项目和共用属性表，批处理没有额外编译参数。
 
 ### 4.2 Empty C/C++ Source Group
 
@@ -486,7 +460,7 @@ About / **Keyboard Shortcuts**(弹出快捷键表)/ **Documentation**(官方文�
 | **Multi process C/C++ indexing** | C/C++ 索引丢到**独立进程**,避免索引时崩掉整个程序(⚙️ 本机=**开**) |
 | **Java Path / JRE System Library / Maven Path** | 索引 Java 才需要 |
 | **Post Processing** | 索引后跑一遍"后处理"解决未解析引用(标成 ambiguous) |
-| **Global Include Paths** | **所有工程**共用的系统头路径。⚠️ ⚙️ **本机这里填的是旧的**:`MSVC 14.44.35207` + `Windows SDK 10.0.19041.0`(而实际编译用的是 `14.38` + SDK `10.0.26100`)—— **对我们没影响**,因为我们的编译数据库里带了显式路径 ✅ |
+| **Global Include Paths** | 所有工程共用的系统头路径。当前编译数据库没有硬编码特定 SDK 的 `-isystem` 路径，换机器遇到系统头缺失时请检查本机的 MSVC 与 Windows SDK 路径 |
 | **Global Framework Search Paths** | (仅 macOS) |
 
 ---
@@ -537,11 +511,12 @@ Visual Studio 插件里有个向导(在 VS 菜单栏的 Sourcetrail 区):勾选�
 | 文件 | 内容 | 建议 |
 |---|---|---|
 | `HandMade.srctrlprj` | XML,`<version>8</version>`,源组配置 | ✅ **提交** |
-| `compile_commands.json` | 编译数据库(clang 格式) | ✅ **提交**(它同时还能给 clangd / VS Code 用) |
+| `compile_commands.json` | 本机生成的 x64 Debug 编译数据库 | 项目绝对路径因机器而异，由 `.gitignore` 忽略 |
 | `HandMade.srctrldb` | SQLite 索引库 | ❌ **加进 `.gitignore`**(可重建,而且会很大) |
-| `HandMade.srctrlbm` | 书签 | 🟡 随意 |
+| `HandMade.srctrlbm` | 本机书签 | 已忽略 |
+| `tools/Update-CompileCommands.ps1` | 编译数据库生成脚本 | 随项目提交 |
 
-⚠️ **`.gitignore` 目前还没加 `.srctrldb`** —— 需要的话跟我说一声(改仓库文件按 `NOTES.md` 要你点头)。
+本项目已忽略本机索引库和索引过程中的临时文件。
 
 ---
 
@@ -563,41 +538,20 @@ Visual Studio 插件里有个向导(在 VS 菜单栏的 Sourcetrail 区):勾选�
 
 ---
 
-## 12. 本仓库(HandMade)专用速查
+## 12. 本项目专用速查
 
-```cmd
-:: 打开(双击也行)
-D:\HandMade\HandMade.srctrlprj
-
-:: 命令行索引
-"C:\Program Files\Sourcetrail\Sourcetrail.exe" --index "D:\HandMade\HandMade.srctrlprj"
-
-:: 全量重建
-"C:\Program Files\Sourcetrail\Sourcetrail.exe" --index --full "D:\HandMade\HandMade.srctrlprj"
-```
-
-**值得在 Graph 里点一圈的符号**(我们当前的代码):
-
-| 符号 | 看什么 |
+| 从符号出发 | 看哪一段 |
 |---|---|
-| `WinMain` | 整个程序的起点,往下会连到 `RegisterClass` / `CreateWindowEx` / 消息循环 |
-| `WindowMainWindowCallback` | 窗口过程,连到 `Win32ResizeDIBSection` 和 `Win32DisplayBufferInWindow` |
-| `RenderWeirdGradient` | 像素循环 |
-| `Win32ResizeDIBSection` | `VirtualAlloc` 那块内存的来处 |
-| `win32_offscreen_buffer` | 结构体类型 —— 看**谁用了它**(`Type Use` 边) |
+| `WinMain` → `Win32Run` | 初始化与一帧的执行顺序 |
+| `WindowMainWindowCallback` → `Win32DisplayBufferInWindow` | 重绘、尺寸变化、等比缩放 |
+| `Win32CheckGameCode` | 动态加载、导出名查找、版本检查 |
+| `GameUpdateAndRender` → `RenderWeirdGradient` | DLL 内部的游戏状态和像素循环 |
+| `Win32PlanSound`、`GameGetSoundSamples` | 平台决定采样数量，游戏决定采样值 |
+| `Win32BeginPlayback` → `Win32ValidateReplay` | 映射回放文件，检查版本和数据 |
 
-**改了代码之后的标准流程**:
+`GetProcAddress` 按名字取函数地址。遇到运行时函数指针，静态调用图可能没有跨 DLL 的直接连线。先搜导出名，再搜调用方的 `UpdateAndRender` 或 `GetSoundSamples` 字段。
 
-```
-① 改 .cpp
-② D:\HandMade\HandMade\build.bat        ← 先确认还能编过(这一步和 Sourcetrail 无关,但别偷懒)
-③ Sourcetrail 里按 F5(Refresh)
-④ 如果改了 include 结构/加删了文件 → 用 Shift+F5(Full Refresh)
-```
-
-> 💡 因为我们的编译数据库**是静态手写的**(不像 CMake 会自己更新),所以:
-> **只在 `build.bat` 的编译参数变化时**(比如改了头文件搜索路径、加了库),才需要**重新生成 `compile_commands.json`**。
-> 加删源文件**不需要**改数据库 —— 但**单一源文件的命令**意味着:以后项目拆成多个 `.cpp` 时,**必须给每个源文件各写一条记录**(这份文档写的时候我们还只有一个文件)。
+改完代码先运行 `.\HandMade\build.bat`，再回到 Sourcetrail 按 `F5`。若增删或移动了编译入口，按 §3.4 重新生成数据库并完整索引。
 
 ---
 
@@ -625,8 +579,8 @@ D:\HandMade\HandMade.srctrlprj
 | 全部界面/菜单/快捷键/设置项/源组类型/插件/协议 | 📖 官方 DOCUMENTATION.md |
 | 命令行参数(`--index` / `--full` / `--incomplete` / `--shallow` …) | ✅ 从 `Sourcetrail.exe` 字符串提取(官方文档**未**记载) |
 | `.srctrlprj` 格式(`version 8`)、字段名合法 | ✅ 与本机可用的 `Piccolo.srctrlprj` / `tictactoe_cpp.srctrlprj` 逐字段对照,并在 exe 中核对了字段名 |
-| **我们的项目索引成功** | ✅ `HandMade.srctrldb` 是合法 SQLite(218 KB),内含 `RenderWeirdGradient` 等符号 |
-| `compile_commands.json` 正确 | ✅ `clangd --check` 解析零语法/语义错误 |
+| **Day 025 项目索引** | 2026-12-30 实测 2 个源文件入口、9 个工程代码文件、0 个解析错误 |
+| `compile_commands.json` | 本机 Sourcetrail 与 clang-tidy 均可处理两个编译入口 |
 | 本机偏好设置各项当前值 | ⚙️ `ApplicationSettings.xml` |
 
 > 文档整理时间:2026-09-21
