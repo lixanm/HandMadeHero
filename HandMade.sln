@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36109.1 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HandMade", "HandMade\HandMade.vcxproj", "{EFD249ED-5815-46A1-9C5E-8F02D7FB4ECB}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HandMadeGame", "HandMade\HandMadeGame.vcxproj", "{1205BB09-C326-4934-93C9-87E3B66F3F25}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -13,6 +15,14 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Debug|x64.ActiveCfg = Debug|x64
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Debug|x64.Build.0 = Debug|x64
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Debug|x86.ActiveCfg = Debug|Win32
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Debug|x86.Build.0 = Debug|Win32
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Release|x64.ActiveCfg = Release|x64
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Release|x64.Build.0 = Release|x64
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Release|x86.ActiveCfg = Release|Win32
+		{1205BB09-C326-4934-93C9-87E3B66F3F25}.Release|x86.Build.0 = Release|Win32
 		{EFD249ED-5815-46A1-9C5E-8F02D7FB4ECB}.Debug|x64.ActiveCfg = Debug|x64
 		{EFD249ED-5815-46A1-9C5E-8F02D7FB4ECB}.Debug|x64.Build.0 = Debug|x64
 		{EFD249ED-5815-46A1-9C5E-8F02D7FB4ECB}.Debug|x86.ActiveCfg = Debug|Win32

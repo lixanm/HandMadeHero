@@ -19,4 +19,13 @@
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="code\handmade.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="code\win32_input.inl"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="code\win32_audio.inl"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="code\win32_display.inl"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="code\win32_game_code.inl"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="code\win32_replay.inl"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="code\win32_tests.inl"><Filter>头文件</Filter></ClInclude>
+  </ItemGroup>
 </Project>

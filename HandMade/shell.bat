@@ -1,26 +1,7 @@
 @echo off
-rem ===========================================================================
-rem  shell.bat - open a command prompt with the VS2022 developer environment
-rem  Equivalent of the official Handmade Hero misc\shell.bat
-rem  (that one points at VS2019 and his w:\ drive).
-rem
-rem  Use it to type raw cl commands by hand, or to run msbuild / build.bat
-rem  without opening Visual Studio.
-rem
-rem  Note: this is only a convenience - Visual Studio (F7) and build.bat both
-rem        load the VS environment themselves.
-rem
-rem  KEEP THIS FILE ASCII-ONLY (cmd.exe reads .bat with the OEM codepage).
-rem ===========================================================================
-rem  Load the VS2022 x64 toolchain into THIS command prompt (sets PATH/INCLUDE/LIB).
-call "C:\Program Files\Microsoft Visual Studio\2022\Professional\Common7\Tools\VsDevCmd.bat" -arch=x64 -no_logo
-rem  Put this project folder in front of PATH, so "build.bat" can be typed
-rem  from any directory without a path (%~dp0 = folder of this script).
-set PATH=%~dp0;%PATH%
-echo.
-echo [shell] VS2022 x64 environment loaded.
-echo [shell] Project dir %~dp0 added to PATH, so just typing build.bat works.
-echo.
-rem  /k = keep this window open with the environment still active.
-rem  (Without /k the window would close at once and the whole file be pointless.)
+rem Open a VS2022 x64 developer prompt and add the project build command.
+call "%~dp0vs2022.bat"
+if errorlevel 1 exit /b 1
+set "PATH=%~dp0;%PATH%"
+echo [shell] Use build.bat to build both projects, or build.bat game for the DLL.
 cmd /k

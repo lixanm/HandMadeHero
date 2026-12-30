@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VS2022 两个目标共用的工具集、编译和链接选项。build.bat 只负责调用 MSBuild。 -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <LinkIncremental>false</LinkIncremental>
+    <!-- 两个项目在同一目录，不能把跟踪文件、编译器 PDB 等写进同一中间目录。 -->
+    <IntDir>$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <GenerateMapFile>true</GenerateMapFile>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <!-- ======================================================================
+       Debug(Win32 / x64 共用同一套选项,只有平台相关的东西交给 MSBuild 自己填)
+         优化      Disabled           /Od
+         警告      Level4             /W4   ← 之前是 Level3,少报一层
+         警告当错  true               /WX   ← 之前没开,警告不再打断编译
+         全路径    true               /FC   (报错可双击跳到源码)
+         运行库    MultiThreadedDebug /MTd  ← 之前是 /MDd,exe 会依赖 VC 运行时 DLL
+         RTTI      false              /GR-  (我们不用)
+         异常      false              /EHa- (我们自己检查错误码,不用 C++ 异常)
+         内建函数  true               /Oi
+         /sdl      false                    (对齐 Casey 的参数表,不开额外安全检查)
+         /permissive- 保持开启(比 Casey 更严;他那些写法在这个项目里能过)
+       ====================================================================== -->
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DisableSpecificWarnings>4201;4100;4505;4189;4457;4456;4819;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <UseFullPaths>true</UseFullPaths>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <ExceptionHandling>false</ExceptionHandling>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <PreprocessorDefinitions>HANDMADE_SLOW=1;HANDMADE_INTERNAL=1;HANDMADE_WIN32=1;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <!-- ======================================================================
+       Release(Win32 / x64 共用)
+         优化      MaxSpeed           /O2
+         运行库    MultiThreaded     /MT   (同样是静态 CRT)
+         宏        HANDMADE_SLOW=0 / HANDMADE_INTERNAL=0(不开自检),HANDMADE_WIN32=1
+         其余同 Debug
+       ====================================================================== -->
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <DisableSpecificWarnings>4201;4100;4505;4189;4457;4456;4819;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <UseFullPaths>true</UseFullPaths>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <ExceptionHandling>false</ExceptionHandling>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <PreprocessorDefinitions>HANDMADE_SLOW=0;HANDMADE_INTERNAL=0;HANDMADE_WIN32=1;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>
