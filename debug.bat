@@ -14,15 +14,20 @@ rem  codepage, so UTF-8 non-ASCII comments can break parsing.
 rem ===========================================================================
 setlocal
 
-set "RADDBG=C:\THOTH\RuanJian\raddebugger-0.9.28-alpha\raddbg.exe"
+rem Keep local installation paths out of source control.
+if not defined RADDBG for %%I in (raddbg.exe) do set "RADDBG=%%~$PATH:I"
 rem  TARGET is the MSBuild solution output. Since 2026-09-30 the VS project is the
 rem  single source of truth, so builds land at <repo>\x64\<Config>\HandMade.exe
 rem  (NOT HandMade\build\win32_handmade.exe any more).
 set "TARGET=%~dp0x64\Debug\HandMade.exe"
 
+if not defined RADDBG (
+  echo [debug] Set RADDBG to the full path to raddbg.exe or put it on PATH.
+  exit /b 1
+)
 if not exist "%RADDBG%" (
   echo [debug] RAD Debugger not found: "%RADDBG%"
-  echo [debug] Fix the RADDBG path inside this script.
+  echo [debug] Check the RADDBG environment variable.
   exit /b 1
 )
 

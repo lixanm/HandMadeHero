@@ -54,7 +54,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="code\handmade.cpp" />
+    <ClCompile Include="code\game\handmade.cpp" />
     <ClInclude Include="code\handmade.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

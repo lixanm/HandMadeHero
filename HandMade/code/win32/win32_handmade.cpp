@@ -10,7 +10,7 @@
 #include <intrin.h>
 #include <stdio.h>
 #include <math.h>
-#include "handmade.h"
+#include "../handmade.h"
 
 enum { BufferWidth = 1280, BufferHeight = 720, PermanentSize = Megabytes(1), TransientSize = Megabytes(8) };
 global_variable bool GlobalRunning, GlobalActive, GlobalInputReset, GlobalClockReset;
@@ -401,7 +401,7 @@ Win32Run(HWND Window, win32_app *App)
     if (TimerActive) timeEndPeriod(1);
 }
 
-#include "win32_tests.inl"
+#include "../tests/win32_tests.inl"
 
 int WINAPI
 WinMain(HINSTANCE Instance, HINSTANCE, LPSTR CommandLine, int Show)

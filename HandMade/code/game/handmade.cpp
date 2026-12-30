@@ -1,6 +1,6 @@
 /* 游戏 DLL。Day 023 的练习：边回放边改 JumpSpeed，观察同一段输入的效果。
    保持此文件可以单独编译。窗口、手柄、声卡、读盘的细节都在平台层。 */
-#include "handmade.h"
+#include "../handmade.h"
 #include <math.h>
 
 // 热重载练习只改这里的数值，保存后执行 HandMade\build.bat game。

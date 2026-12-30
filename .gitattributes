@@ -1,0 +1,8 @@
+# Keep source, project files and Chinese notes consistent on every checkout.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.bmp binary
+*.wav binary
+*.hmi binary
